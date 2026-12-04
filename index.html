@@ -152,6 +152,12 @@ a.btn{text-decoration:none}
 .oi{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #f0f4f1;align-items:flex-start}
 .oi:last-child{border-bottom:0}
 .fa.wrap{flex-wrap:wrap}.fa.wrap .btn{flex:1 1 40%}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;border:1px solid var(--bd);background:#fff;padding:10px;border-radius:12px;font-weight:700;color:var(--mt);cursor:pointer}
+.tabs button.on{background:var(--g-l);color:var(--g-d);border-color:var(--g)}
+tr.rowlow td{background:#fffbeb}tr.rowout td{background:#fef2f2}
+.nav .cnt.warn{background:var(--amb)}
+@media(max-width:640px){.rt tr.rowlow{background:#fffbeb}.rt tr.rowout{background:#fef2f2}.rt tr.rowlow td,.rt tr.rowout td{background:transparent}}
 </style>
 </head>
 <body>
@@ -161,6 +167,7 @@ a.btn{text-decoration:none}
     <nav class="nav" id="nav">
       <button data-p="dash" class="on"><span class="ic">📊</span>لوحة التحكم</button>
       <button data-p="prods"><span class="ic">📦</span>المنتجات<span class="cnt" id="cP">0</span></button>
+      <button data-p="inv"><span class="ic">🏬</span>إدارة المخزون<span class="cnt warn" id="cI" style="display:none">0</span></button>
       <button data-p="ords"><span class="ic">🧾</span>الطلبات<span class="cnt" id="cO">0</span></button>
       <button data-p="custs"><span class="ic">👥</span>إدارة العملاء<span class="cnt" id="cC">0</span></button>
       <button data-p="reps"><span class="ic">📈</span>التقارير والإحصائيات</button>
@@ -191,7 +198,7 @@ a.btn{text-decoration:none}
         </div>
         <div class="grid two">
           <div class="card"><h3>مبيعات آخر 7 أيام <small style="color:var(--mt);font-weight:400">ج.م</small></h3><div class="chart" id="chart"></div></div>
-          <div class="card"><h3>⚠️ تنبيهات المخزون</h3><div id="lowList"></div></div>
+          <div class="card"><h3>⚠️ تنبيهات المخزون <button class="btn out sm" data-go="inv">إدارة المخزون</button></h3><div id="lowList"></div></div>
         </div>
         <div class="card" style="margin-top:14px"><h3>أحدث الطلبات <button class="btn out sm" data-go="ords">عرض الكل</button></h3>
           <div class="tw"><table class="rt"><thead><tr><th>رقم الطلب</th><th>العميل</th><th>المنتج</th><th>الإجمالي</th><th>الحالة</th></tr></thead><tbody id="recent"></tbody></table></div>
@@ -222,6 +229,26 @@ a.btn{text-decoration:none}
           <button class="btn" data-add="o">＋ طلب جديد</button>
         </div>
         <div class="card"><div class="tw"><table class="rt"><thead><tr><th>#</th><th>العميل</th><th>المنتجات</th><th>الإجمالي</th><th>التاريخ</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="oBody"></tbody></table></div></div>
+      </section>
+
+      <!-- Inventory -->
+      <section class="page" id="inv">
+        <div class="grid stats s4">
+          <div class="card stat"><div class="ic">📦</div><div><b id="iProd">0</b><small>إجمالي المنتجات</small></div></div>
+          <div class="card stat"><div class="ic">🧮</div><div><b id="iUnits">0</b><small>إجمالي الوحدات المتاحة</small></div></div>
+          <div class="card stat"><div class="ic">⚠️</div><div><b id="iLow">0</b><small>مخزون منخفض</small></div></div>
+          <div class="card stat"><div class="ic">⛔</div><div><b id="iOut">0</b><small>نفد المخزون</small></div></div>
+        </div>
+        <div class="card warnbox" id="iAlert" style="display:none"></div>
+        <div class="tabs" id="iTabs" style="margin-top:12px"><button class="on" data-itab="prods">📦 المخزون الحالي</button><button data-itab="log">🧾 سجل الحركة</button></div>
+        <div class="bar-tools">
+          <input class="inp" id="iSearch" placeholder="🔍 ابحث عن منتج بالاسم...">
+          <select class="inp" id="iFilter"><option value="">كل الحالات</option><option value="ok">متوفر</option><option value="low">مخزون منخفض</option><option value="out">نفد المخزون</option></select>
+          <select class="inp" id="iType" style="display:none"><option value="">كل الحركات</option><option value="إضافة">إضافة</option><option value="خصم">خصم</option></select>
+        </div>
+        <div class="card" id="iPanelP"><div class="tw"><table class="rt"><thead><tr><th>المنتج</th><th>الكمية</th><th>الحد الأدنى</th><th>الحالة</th><th></th></tr></thead><tbody id="iBody"></tbody></table></div></div>
+        <div class="card" id="iPanelL" style="display:none"><div class="tw"><table class="rt"><thead><tr><th>التاريخ</th><th>المنتج</th><th>العملية</th><th>الكمية</th><th>الرصيد بعد</th><th>السبب</th></tr></thead><tbody id="iLogBody"></tbody></table></div><p class="note" id="iLogNote"></p></div>
+        <p class="note">يُخصم المخزون تلقائيًا عند تحويل الطلب إلى «تم التسليم» فقط، ويعود عند إلغاء الطلب أو التراجع عن تسليمه. تغيير حالة الطلب أكثر من مرة لا يخصم الكمية مرتين.</p>
       </section>
 
       <!-- Customers -->
@@ -291,6 +318,7 @@ a.btn{text-decoration:none}
     <div class="fg"><label>الكمية بالمخزون *</label><input class="inp" id="fStock" type="number" min="0" step="1" inputmode="numeric"><div class="err" id="eStock">أدخل كمية صحيحة</div></div>
   </div>
   <div class="fg"><label>سعر التكلفة (ج.م) <small style="font-weight:400;color:var(--mt)">— اختياري، لحساب الأرباح</small></label><input class="inp" id="fCost" type="number" min="0" step="0.01" inputmode="decimal"><div class="err" id="eCost">أدخل تكلفة صحيحة (صفر أو أكثر)</div></div>
+  <div class="fg"><label>الحد الأدنى للمخزون <small style="font-weight:400;color:var(--mt)">— تنبيه عند الوصول إليه</small></label><input class="inp" id="fMin" type="number" min="0" step="1" inputmode="numeric"><div class="err" id="eMin">أدخل حدًا أدنى صحيحًا (صفر أو أكثر)</div></div>
   <div class="fg"><label>الوصف</label><textarea class="inp" id="fDesc" rows="2" maxlength="160" placeholder="وصف مختصر يستخدمه المساعد في الرد على العملاء"></textarea></div>
   <div class="fa"><button type="submit" class="btn">حفظ المنتج</button><button type="button" class="btn out" data-close>إلغاء</button></div>
 </form></div>
@@ -304,11 +332,27 @@ a.btn{text-decoration:none}
   </div>
   <div class="fg"><label>المنتجات *</label><div id="oItems"></div><button type="button" class="btn out sm" id="addItem">＋ إضافة منتج آخر</button><div class="err" id="eItems"></div></div>
   <div class="row2">
-    <div class="fg"><label>حالة الطلب</label><select class="inp" id="oStatus"></select></div>
+    <div class="fg"><label>حالة الطلب <small style="font-weight:400;color:var(--mt)">— يُخصم المخزون عند «تم التسليم»</small></label><select class="inp" id="oStatus"></select></div>
     <div class="fg"><label>ملاحظات</label><input class="inp" id="oNote" maxlength="100" placeholder="اختياري"></div>
   </div>
   <div class="card tot"><span>إجمالي الطلب</span><span><b id="oTot">0</b> ج.م</span></div>
   <div class="fa"><button type="submit" class="btn">حفظ الطلب</button><button type="button" class="btn out" data-close>إلغاء</button></div>
+</form></div>
+
+<!-- Inventory modal -->
+<div class="mod" id="iMod"><form class="box" id="iForm" novalidate>
+  <h2>تعديل المخزون</h2>
+  <div class="card tot" style="margin-top:0"><span id="iName"></span><span>الكمية الحالية: <b id="iCur">0</b></span></div>
+  <div class="row2">
+    <div class="fg"><label>العملية</label><select class="inp" id="iOp"><option value="add">إضافة كمية</option><option value="sub">خصم كمية</option><option value="set">تعيين الكمية الجديدة</option></select></div>
+    <div class="fg"><label>الكمية</label><input class="inp" id="iQty" type="number" min="0" step="1" inputmode="numeric"></div>
+  </div>
+  <div class="err" id="eIQty" style="margin-bottom:8px"></div>
+  <div class="fg"><label>السبب</label><input class="inp" id="iReason" maxlength="60" placeholder="مثال: توريد جديد / تالف / جرد"></div>
+  <div class="fg"><label>الحد الأدنى للمخزون <small style="font-weight:400;color:var(--mt)">— يظهر تنبيه عند الوصول إليه</small></label><input class="inp" id="iMin" type="number" min="0" step="1" inputmode="numeric"><div class="err" id="eIMin">أدخل حدًا أدنى صحيحًا (صفر أو أكثر)</div></div>
+  <div class="card tot"><span>الكمية بعد التعديل</span><b id="iNew">0</b></div>
+  <div class="err" id="eIAll" style="margin-bottom:8px"></div>
+  <div class="fa"><button type="submit" class="btn">حفظ</button><button type="button" class="btn out" data-close>إلغاء</button></div>
 </form></div>
 
 <!-- Customer modals -->
@@ -350,7 +394,8 @@ const calc=items=>r2(items.reduce((s,i)=>s+i.price*i.qty,0));
 
 /* ---------- البيانات التجريبية (بالجنيه المصري) ---------- */
 const COSTS={1:480,2:1100,3:280,4:60,5:1650,6:220,7:150,8:700,9:400};
-const seedP=()=>seedP0().map(p=>({...p,cost:COSTS[p.id]}));
+const MINS={1:10,2:5,3:8,4:30,5:5,6:5,7:15,8:8,9:10};
+const seedP=()=>seedP0().map(p=>({...p,cost:COSTS[p.id],min:MINS[p.id]}));
 const seedP0=()=>[
  {id:1,name:'سماعة بلوتوث لاسلكية',cat:'إلكترونيات',price:750,stock:42,emo:'🎧',desc:'عزل ضوضاء وبطارية تدوم 30 ساعة'},
  {id:2,name:'ساعة ذكية رياضية',cat:'إلكترونيات',price:1650,stock:18,emo:'⌚',desc:'تتبع النبض والنوم ومقاومة للماء'},
@@ -380,7 +425,7 @@ const seedO=()=>{const P=seedP();
  const L=[[1,[[1,2]],0,'جديد'],[2,[[2,1],[4,1]],0,'جديد'],[3,[[4,3]],1,'قيد التجهيز'],[4,[[3,1],[4,2]],1,'قيد التجهيز'],[5,[[5,1]],1,'تم التسليم'],[6,[[7,2]],2,'تم التسليم'],[7,[[8,1]],2,'تم التسليم'],[8,[[9,1],[7,1]],3,'تم التسليم'],[9,[[1,1]],3,'تم التسليم'],[10,[[2,1]],4,'ملغي'],[11,[[4,2]],5,'تم التسليم'],[12,[[7,1]],6,'تم التسليم'],[1,[[9,2]],0,'تم التسليم'],[3,[[8,1],[3,1]],4,'تم التسليم'],[5,[[1,1]],2,'قيد التجهيز']];
  return L.map((l,i)=>{
   const items=l[1].map(x=>{const p=P.find(y=>y.id===x[0]);return {pid:p.id,name:p.name,price:p.price,qty:x[1],cost:p.cost}});
-  return {id:1041+i,cust:NAMES[l[0]-1],phone:PHONES[l[0]-1],items,total:calc(items),status:l[3],date:dayStr(l[2]),note:''};
+  return {id:1041+i,cust:NAMES[l[0]-1],phone:PHONES[l[0]-1],items,total:calc(items),status:l[3],date:dayStr(l[2]),note:'',sd:l[3]==='تم التسليم'};
  });};
 
 /* ---------- الحالة + ترحيل البيانات القديمة ---------- */
@@ -403,18 +448,60 @@ let customers=LS.get('ss_customers',null);
 if(!Array.isArray(customers)){customers=seededO?seedC():importCust(orders)}
 else customers=customers.map((c,i)=>({id:Number(c.id)||i+1,name:String(c.name||'عميل'),phone:String(c.phone||''),address:String(c.address||''),created:c.created||dayStr(0)}));
 LS.set('ss_customers',customers);
+/* --- المخزون: الحد الأدنى + سجل الحركة + ترحيل الطلبات القديمة --- */
+let invlog=LS.get('ss_invlog',null);
+if(!Array.isArray(invlog)){
+  products.forEach(p=>{p.stock=Math.max(0,parseInt(p.stock,10)||0)});
+  invlog=openingLog(seededO?'رصيد افتتاحي':'رصيد افتتاحي عند تفعيل سجل المخزون',Date.now()-(seededO?8*864e5:0));
+}else invlog=invlog.filter(x=>x&&typeof x==='object'&&isNum(x.ts));
+products.forEach(p=>{p.stock=Math.max(0,parseInt(p.stock,10)||0);p.min=(isNum(p.min)&&p.min>=0)?Math.floor(p.min):10});
+if(orders.some(o=>typeof o.sd!=='boolean')){
+  /* قبل هذا الإصدار كانت الكمية تُخصم عند إنشاء الطلب. الطلبات المُسلَّمة تُعتبر مخصومة،
+     أما الطلبات المفتوحة التي أنشأها المستخدم (رقم > 1055) فنُعيد كميتها لأن الخصم صار عند التسليم. */
+  orders.forEach(o=>{
+    if(typeof o.sd==='boolean')return;
+    if(o.status==='تم التسليم'){o.sd=true;return}
+    o.sd=false;
+    if(o.id>1055&&o.status!=='ملغي')o.items.forEach(i=>{const p=products.find(x=>x.id===i.pid);if(p){p.stock+=i.qty;logMove(p,'إضافة',i.qty,'ترحيل: إرجاع كمية الطلب #'+o.id+' (الخصم صار عند التسليم)',o.id)}});
+  });
+}
+LS.set('ss_products',products);LS.set('ss_orders',orders);LS.set('ss_invlog',invlog);
 let chats=LS.get('ss_chats',148), msgs=LS.get('ss_msgs',[]);
 if(!Array.isArray(msgs))msgs=[];
 let editId=null, oEditId=null, oSnap={}, sessionCounted=msgs.some(m=>m.u);
 const saveP=()=>LS.set('ss_products',products), saveO=()=>LS.set('ss_orders',orders);
 const nextId=a=>a.reduce((m,x)=>Math.max(m,x.id),0)+1;
 const nextOId=()=>orders.reduce((m,o)=>Math.max(m,o.id),1040)+1;
-const adj=(items,sign)=>items.forEach(i=>{const p=products.find(x=>x.id===i.pid);if(p)p.stock=Math.max(0,p.stock+sign*i.qty)});
-const stockBadge=s=>s<=0?'<span class="badge b-out">نفد</span>':s<=10?'<span class="badge b-low">'+s+' (منخفض)</span>':'<span class="badge b-ok">'+s+'</span>';
+/* --- منطق المخزون: الخصم عند «تم التسليم» فقط، وo.sd = هل خُصمت كمية الطلب فعلًا --- */
+const heldMap=o=>{const m={};if(o&&o.sd)o.items.forEach(i=>{m[i.pid]=(m[i.pid]||0)+i.qty});return m};
+function stockPlan(o,newStatus,newItems){
+  const oldM=heldMap(o),newM={};
+  if(newStatus==='تم التسليم')newItems.forEach(i=>{newM[i.pid]=(newM[i.pid]||0)+i.qty});
+  const keys=new Set([...Object.keys(oldM),...Object.keys(newM)]),deltas=[];
+  for(const k of keys){
+    const d=(newM[k]||0)-(oldM[k]||0);if(d===0)continue;
+    const p=products.find(x=>x.id===+k);if(!p)continue;
+    if(d>0&&p.stock<d)return {ok:false,msg:'المخزون غير كافٍ لتسليم «'+p.name+'»: المتاح '+fmt(p.stock)+' والمطلوب '+fmt(d)};
+    deltas.push({p,d});
+  }
+  return {ok:true,deltas,deliver:newStatus==='تم التسليم'};
+}
+function applyPlan(plan,o,reason){
+  plan.deltas.forEach(x=>{x.p.stock-=x.d;logMove(x.p,x.d>0?'خصم':'إضافة',Math.abs(x.d),reason,o.id)});
+  o.sd=plan.deliver;
+}
+const moveReason=(wasSd,st,id,edited)=>st==='تم التسليم'?(wasSd?(edited?'تعديل الطلب #'+id:'تحديث الطلب #'+id):'تسليم الطلب #'+id):(st==='ملغي'?'إلغاء الطلب #'+id:'التراجع عن تسليم الطلب #'+id);
+function logMove(p,type,qty,reason,oid,ts){
+  invlog.unshift({id:invlog.reduce((m,x)=>Math.max(m,x.id),0)+1,ts:ts||Date.now(),pid:p.id,name:p.name,type,qty,after:p.stock,reason,oid:oid||null});
+  if(invlog.length>500)invlog.length=500;
+}
+function openingLog(reason,ts){const L=[];products.forEach(p=>{if(p.stock>0)L.unshift({id:L.length+1,ts,pid:p.id,name:p.name,type:'إضافة',qty:p.stock,after:p.stock,reason,oid:null})});return L}
+const saveI=()=>LS.set('ss_invlog',invlog);
+const stockBadge=p=>{const t=stState(p);return t==='out'?'<span class="badge b-out">نفد المخزون</span>':t==='low'?'<span class="badge b-low">'+fmt(p.stock)+' (وصل للحد الأدنى)</span>':'<span class="badge b-ok">'+fmt(p.stock)+'</span>'};
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
 
 /* ---------- التنقل ---------- */
-const TITLES={dash:'لوحة التحكم',prods:'إدارة المنتجات',ords:'إدارة الطلبات والمبيعات',custs:'إدارة العملاء',reps:'التقارير والإحصائيات',chat:'مساعد المبيعات الذكي'};
+const TITLES={dash:'لوحة التحكم',prods:'إدارة المنتجات',ords:'إدارة الطلبات والمبيعات',inv:'إدارة المخزون',custs:'إدارة العملاء',reps:'التقارير والإحصائيات',chat:'مساعد المبيعات الذكي'};
 function go(p){
   $$('.page').forEach(x=>x.classList.toggle('on',x.id===p));
   $$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
@@ -435,7 +522,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- العرض ---------- */
-function renderAll(){renderStats();renderChart();renderLow();renderRecent();renderProducts();renderOrders();fillSelects();renderReports();renderCustomers()}
+function renderAll(){renderStats();renderChart();renderLow();renderRecent();renderProducts();renderOrders();fillSelects();renderReports();renderCustomers();renderInventory()}
 function renderStats(){
   const ok=orders.filter(o=>o.status!=='ملغي');
   const done=orders.filter(o=>o.status==='تم التسليم').length;
@@ -455,8 +542,8 @@ function renderChart(){
     return `<div class="bar"><em>${vals[i]?fmt(vals[i]):''}</em><div style="height:${Math.max(vals[i]/mx*100,2)}%"></div><small>${n}</small></div>`}).join('');
 }
 function renderLow(){
-  const l=products.filter(p=>p.stock<=10).sort((a,b)=>a.stock-b.stock);
-  $('#lowList').innerHTML=l.length?l.map(p=>`<div class="pi" style="margin-bottom:10px"><div class="e">${p.emo}</div><div style="flex:1"><b>${esc(p.name)}</b><small>${esc(p.cat)}</small></div>${stockBadge(p.stock)}</div>`).join(''):'<div class="empty">✅ المخزون بحالة جيدة</div>';
+  const l=products.filter(p=>stState(p)!=='ok').sort((a,b)=>a.stock-b.stock);
+  $('#lowList').innerHTML=l.length?l.map(p=>`<div class="pi" style="margin-bottom:10px"><div class="e">${p.emo}</div><div style="flex:1"><b>${esc(p.name)}</b><small>${esc(p.cat)}</small></div>${stockBadge(p)}</div>`).join(''):'<div class="empty">✅ المخزون بحالة جيدة</div>';
 }
 const itemsShort=o=>{const f=o.items[0];return esc(f.name)+' × '+f.qty+(o.items.length>1?' <small style="display:inline;color:var(--mt)">+'+(o.items.length-1)+' أخرى</small>':'')};
 const itemsFull=o=>o.items.map(i=>esc(i.name)+' × '+i.qty).join('<br>');
@@ -471,7 +558,7 @@ function renderRecent(){const r=[...orders].sort((a,b)=>b.id-a.id).slice(0,5);$(
 function renderProducts(){
   const q=norm($('#pSearch').value.trim()),c=$('#pCat').value;
   const l=products.filter(p=>(!c||p.cat===c)&&(!q||norm(p.name+' '+p.cat).includes(q)));
-  $('#pBody').innerHTML=l.map(p=>`<tr><td data-l=""><div class="pi"><div class="e">${p.emo}</div><div><b>${esc(p.name)}</b><small>${esc(p.desc||'')}</small></div></div></td><td data-l="التصنيف">${esc(p.cat)}</td><td data-l="السعر"><div class="v"><b>${money(p.price)}</b><small class="ph">${isNum(p.cost)?'التكلفة: '+money(p.cost):'بدون تكلفة'}</small></div></td><td data-l="المخزون">${stockBadge(p.stock)}</td><td data-l=""><div class="acts"><button class="btn out sm" data-edit="${p.id}">تعديل</button><button class="btn red sm" data-delp="${p.id}">حذف</button></div></td></tr>`).join('')||'<tr><td colspan="5" class="empty">لا توجد منتجات مطابقة</td></tr>';
+  $('#pBody').innerHTML=l.map(p=>`<tr><td data-l=""><div class="pi"><div class="e">${p.emo}</div><div><b>${esc(p.name)}</b><small>${esc(p.desc||'')}</small></div></div></td><td data-l="التصنيف">${esc(p.cat)}</td><td data-l="السعر"><div class="v"><b>${money(p.price)}</b><small class="ph">${isNum(p.cost)?'التكلفة: '+money(p.cost):'بدون تكلفة'}</small></div></td><td data-l="المخزون">${stockBadge(p)}</td><td data-l=""><div class="acts"><button class="btn out sm" data-edit="${p.id}">تعديل</button><button class="btn red sm" data-delp="${p.id}">حذف</button></div></td></tr>`).join('')||'<tr><td colspan="5" class="empty">لا توجد منتجات مطابقة</td></tr>';
 }
 function renderOrders(){
   const q=norm($('#oSearch').value.trim()),s=$('#oSt').value;
@@ -495,19 +582,19 @@ function openP(id){
   editId=id||null;const p=id?products.find(x=>x.id===id):null;
   $('#pModT').textContent=p?'تعديل المنتج':'إضافة منتج جديد';
   $('#fName').value=p?p.name:'';$('#fCat').value=p?p.cat:CATS[0];$('#fEmo').value=p?p.emo:EMO[0];
-  $('#fPrice').value=p?p.price:'';$('#fStock').value=p?p.stock:'';$('#fDesc').value=p?p.desc:'';$('#fCost').value=p&&isNum(p.cost)?p.cost:'';
+  $('#fPrice').value=p?p.price:'';$('#fStock').value=p?p.stock:'';$('#fDesc').value=p?p.desc:'';$('#fCost').value=p&&isNum(p.cost)?p.cost:'';$('#fMin').value=p?minOf(p):5;
   $$('#pForm .err').forEach(e=>e.style.display='none');$('#pMod').classList.add('on');setTimeout(()=>$('#fName').focus(),50);
 }
 $('#pForm').addEventListener('submit',e=>{
   e.preventDefault();
-  const name=$('#fName').value.trim(),price=parseFloat($('#fPrice').value),stock=parseInt($('#fStock').value,10),cv=$('#fCost').value.trim(),cost=cv===''?null:parseFloat(cv);
-  const bad=[[!name,'#eName'],[!(price>0),'#ePrice'],[!(stock>=0),'#eStock'],[!(cost===null||cost>=0),'#eCost']];
+  const name=$('#fName').value.trim(),price=parseFloat($('#fPrice').value),stock=parseInt($('#fStock').value,10),cv=$('#fCost').value.trim(),cost=cv===''?null:parseFloat(cv),mv=$('#fMin').value.trim(),min=mv===''?5:parseInt(mv,10);
+  const bad=[[!name,'#eName'],[!(price>0),'#ePrice'],[!(stock>=0),'#eStock'],[!(cost===null||cost>=0),'#eCost'],[!(min>=0),'#eMin']];
   bad.forEach(b=>$(b[1]).style.display=b[0]?'block':'none');
   if(bad.some(b=>b[0]))return;
-  const d={name,cat:$('#fCat').value,emo:$('#fEmo').value,price,stock,cost,desc:$('#fDesc').value.trim()};
-  if(editId){Object.assign(products.find(x=>x.id===editId),d);toast('✅ تم تحديث المنتج')}
-  else{products.push({id:nextId(products),...d});toast('✅ تمت إضافة المنتج')}
-  saveP();closeMods();renderAll();
+  const d={name,cat:$('#fCat').value,emo:$('#fEmo').value,price,stock,cost,min,desc:$('#fDesc').value.trim()};
+  if(editId){const pr=products.find(x=>x.id===editId),b0=pr.stock;Object.assign(pr,d);if(stock!==b0)logMove(pr,stock>b0?'إضافة':'خصم',Math.abs(stock-b0),'تعديل يدوي من نموذج المنتج');toast('✅ تم تحديث المنتج')}
+  else{const np={id:nextId(products),...d};products.push(np);if(stock>0)logMove(np,'إضافة',stock,'رصيد افتتاحي لمنتج جديد');toast('✅ تمت إضافة المنتج')}
+  saveP();saveI();closeMods();renderAll();
 });
 $('#pBody').addEventListener('click',e=>{
   const ed=e.target.closest('[data-edit]');if(ed)openP(+ed.dataset.edit);
@@ -590,46 +677,43 @@ $('#oForm').addEventListener('submit',e=>{
     const need={};items.forEach(i=>{need[i.pid]=(need[i.pid]||0)+i.qty});
     for(const k in need){
       const p=products.find(x=>x.id===+k);if(!p)continue;
-      const held=old&&old.status!=='ملغي'?old.items.filter(i=>i.pid===p.id).reduce((s,i)=>s+i.qty,0):0;
+      const held=old&&old.sd?old.items.filter(i=>i.pid===p.id).reduce((s,i)=>s+i.qty,0):0;
       if(need[k]>p.stock+held){eI.textContent='المتوفر من «'+p.name+'» هو '+(p.stock+held)+' فقط';eI.style.display='block';return}
     }
   }
+  const base=old||{sd:false,items:[]},plan=stockPlan(base,st,items);
+  if(!plan.ok){eI.textContent=plan.msg;eI.style.display='block';return}
+  const wasSd=!!(old&&old.sd);
   let o;
-  if(old){
-    if(old.status!=='ملغي')adj(old.items,1);
-    Object.assign(old,{cust,phone,items,total:calc(items),status:st,note});o=old;
-  }else{
-    o={id:nextOId(),cust,phone,items,total:calc(items),status:st,note,date:dayStr(0)};orders.push(o);
-  }
-  if(o.status!=='ملغي')adj(o.items,-1);
+  if(old){Object.assign(old,{cust,phone,items,total:calc(items),status:st,note});o=old}
+  else{o={id:nextOId(),cust,phone,items,total:calc(items),status:st,note,date:dayStr(0),sd:false};orders.push(o)}
+  applyPlan(plan,o,moveReason(wasSd,st,o.id,!!old));
   const added=ensureCustomer(cust,phone);
-  saveO();saveP();closeMods();renderAll();
+  saveO();saveP();saveI();closeMods();renderAll();
   toast((old?'✅ تم تحديث الطلب #'+o.id:'✅ تم إنشاء الطلب #'+o.id)+(added?' • وأُضيف العميل لقائمة العملاء':''));
 });
 function makeOrder(cust,phone,items){
-  const o={id:nextOId(),cust,phone,items,total:calc(items),status:'جديد',note:'',date:dayStr(0)};
-  adj(items,-1);orders.push(o);saveO();saveP();renderAll();return o;
+  const o={id:nextOId(),cust,phone,items,total:calc(items),status:'جديد',note:'',date:dayStr(0),sd:false};
+  orders.push(o);saveO();renderAll();return o;
 }
 $('#oBody').addEventListener('change',e=>{
-  const s=e.target.closest('[data-st]');if(!s)return;
-  const o=orders.find(x=>x.id===+s.dataset.st);if(!o)return;
-  const old=o.status,nw=s.value;
-  if(old==='ملغي'&&nw!=='ملغي'){
-    const short=o.items.some(i=>{const p=products.find(x=>x.id===i.pid);return p&&p.stock<o.items.filter(z=>z.pid===i.pid).reduce((t,z)=>t+z.qty,0)});
-    if(short){toast('⚠️ المخزون غير كافٍ لإعادة تفعيل الطلب');renderOrders();return}
-    adj(o.items,-1);
-  }else if(nw==='ملغي'&&old!=='ملغي'){adj(o.items,1)}
-  o.status=nw;saveO();saveP();renderAll();toast('تم تحديث حالة الطلب #'+o.id);
+  const sel=e.target.closest('[data-st]');if(!sel)return;
+  const o=orders.find(x=>x.id===+sel.dataset.st);if(!o)return;
+  const nw=sel.value,plan=stockPlan(o,nw,o.items);
+  if(!plan.ok){toast('⚠️ '+plan.msg);renderOrders();return}
+  const reason=moveReason(o.sd,nw,o.id,false);
+  applyPlan(plan,o,reason);
+  o.status=nw;saveO();saveP();saveI();renderAll();toast('تم تحديث حالة الطلب #'+o.id);
 });
 $('#oBody').addEventListener('click',e=>{
   const ed=e.target.closest('[data-edito]');if(ed){openO(+ed.dataset.edito);return}
   const d=e.target.closest('[data-delo]');if(!d)return;
   const o=orders.find(x=>x.id===+d.dataset.delo);if(!o)return;
-  const back=o.status==='جديد'||o.status==='قيد التجهيز';
-  if(confirm('هل تريد حذف الطلب #'+o.id+'؟'+(back?'\nسيتم إرجاع الكميات إلى المخزون.':''))){
-    if(back)adj(o.items,1);
-    orders=orders.filter(x=>x.id!==o.id);saveO();saveP();renderAll();toast('🗑️ تم حذف الطلب');
+  if(!confirm('هل تريد حذف الطلب #'+o.id+'؟'))return;
+  if(o.sd&&confirm('هذا الطلب تم تسليمه وخُصمت كميته من المخزون.\nهل تريد إرجاع الكميات إلى المخزون؟\n(موافق = إرجاع، إلغاء = حذف الطلب بدون إرجاع)')){
+    applyPlan(stockPlan(o,'ملغي',o.items),o,'حذف الطلب #'+o.id);saveP();saveI();
   }
+  orders=orders.filter(x=>x.id!==o.id);saveO();renderAll();toast('🗑️ تم حذف الطلب');
 });
 
 /* ---------- التقارير والإحصائيات ---------- */
@@ -687,6 +771,76 @@ function renderReports(){
   $('#rMonth').addEventListener(ev,renderReports);
 });
 $('#rToday').onclick=()=>{$('#rDate').value=dayStr(0);$('#rMonth').value=dayStr(0).slice(0,7);renderReports()};
+
+/* ---------- إدارة المخزون ---------- */
+const minOf=p=>isNum(p.min)&&p.min>=0?p.min:10;
+const stState=p=>p.stock<=0?'out':(p.stock<=minOf(p)?'low':'ok');
+const ST_ORDER={out:0,low:1,ok:2};
+let invTab='prods',iId=null;
+const stateBadge=p=>{const t=stState(p);return t==='out'?'<span class="badge b-out">⛔ نفد المخزون</span>':t==='low'?'<span class="badge b-low">⚠️ مخزون منخفض</span>':'<span class="badge b-ok">متوفر</span>'};
+const tsFmt=t=>new Date(t).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+function setTab(t){
+  invTab=t;
+  $$('#iTabs button').forEach(b=>b.classList.toggle('on',b.dataset.itab===t));
+  $('#iPanelP').style.display=t==='prods'?'':'none';$('#iPanelL').style.display=t==='log'?'':'none';
+  $('#iFilter').style.display=t==='prods'?'':'none';$('#iType').style.display=t==='log'?'':'none';
+  renderInventory();
+}
+function renderInventory(){
+  const low=products.filter(p=>stState(p)==='low').length,out=products.filter(p=>stState(p)==='out').length;
+  $('#iProd').textContent=fmt(products.length);
+  $('#iUnits').textContent=fmt(products.reduce((s,p)=>s+p.stock,0));
+  $('#iLow').textContent=fmt(low);$('#iOut').textContent=fmt(out);
+  const ci=$('#cI');ci.textContent=low+out;ci.style.display=(low+out)?'':'none';
+  const al=$('#iAlert');
+  if(low+out){al.style.display='flex';al.innerHTML='<span>⚠️ تنبيه: '+(low?fmt(low)+' منتج وصل للحد الأدنى':'')+(low&&out?' و':'')+(out?fmt(out)+' منتج نفد مخزونه':'')+'</span><span class="acts">'+(low?'<button class="btn out sm" data-ifilter="low">عرض المنخفض</button>':'')+(out?'<button class="btn out sm" data-ifilter="out">عرض النافد</button>':'')+'</span>'}
+  else al.style.display='none';
+  const q=norm($('#iSearch').value.trim());
+  const l=products.filter(p=>(!q||norm(p.name).includes(q))&&(!$('#iFilter').value||stState(p)===$('#iFilter').value)).sort((a,b)=>ST_ORDER[stState(a)]-ST_ORDER[stState(b)]||a.name.localeCompare(b.name,'ar'));
+  $('#iBody').innerHTML=l.map(p=>`<tr class="${stState(p)==='out'?'rowout':stState(p)==='low'?'rowlow':''}"><td data-l=""><div class="pi"><div class="e">${p.emo}</div><div><b>${esc(p.name)}</b><small>${esc(p.cat)}</small></div></div></td><td data-l="الكمية"><b>${fmt(p.stock)}</b></td><td data-l="الحد الأدنى">${fmt(minOf(p))}</td><td data-l="الحالة">${stateBadge(p)}</td><td data-l=""><div class="acts"><button class="btn sm" data-iadj="${p.id}">تعديل الكمية</button></div></td></tr>`).join('')||'<tr><td colspan="5" class="empty">لا توجد منتجات مطابقة</td></tr>';
+  const ty=$('#iType').value;
+  const lg=invlog.filter(x=>(!q||norm(x.name).includes(q))&&(!ty||x.type===ty));
+  $('#iLogBody').innerHTML=lg.slice(0,200).map(x=>`<tr><td data-l="التاريخ">${tsFmt(x.ts)}</td><td data-l="المنتج"><div class="v"><b>${esc(x.name)}</b></div></td><td data-l="العملية"><span class="badge ${x.type==='إضافة'?'b-ok':'b-out'}">${x.type==='إضافة'?'＋ إضافة':'− خصم'}</span></td><td data-l="الكمية"><b>${fmt(x.qty)}</b></td><td data-l="الرصيد بعد">${fmt(x.after)}</td><td data-l="السبب"><div class="v">${esc(x.reason||'—')}</div></td></tr>`).join('')||'<tr><td colspan="6" class="empty">لا توجد حركات مطابقة</td></tr>';
+  $('#iLogNote').textContent=lg.length>200?'يُعرض أحدث 200 حركة من '+fmt(lg.length)+'.':'';
+}
+function updINew(){
+  const p=products.find(x=>x.id===iId);if(!p)return;
+  const q=Number($('#iQty').value),has=$('#iQty').value.trim()!==''&&isFinite(q),op=$('#iOp').value;
+  let n=p.stock;if(has){n=op==='add'?p.stock+q:op==='sub'?p.stock-q:q}
+  $('#iNew').textContent=fmt(Math.max(n,0))+(n<0?' (غير صالح)':'');
+}
+function openI(id){
+  const p=products.find(x=>x.id===id);if(!p)return;
+  iId=id;$('#iName').textContent=p.emo+' '+p.name;$('#iCur').textContent=fmt(p.stock);
+  $('#iOp').value='add';$('#iQty').value='';$('#iReason').value='';$('#iMin').value=minOf(p);
+  $$('#iForm .err').forEach(e=>e.style.display='none');updINew();$('#iMod').classList.add('on');setTimeout(()=>$('#iQty').focus(),50);
+}
+$('#iForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const p=products.find(x=>x.id===iId);if(!p)return;
+  const qv=$('#iQty').value.trim(),op=$('#iOp').value,mv=$('#iMin').value.trim(),mn=Number(mv);
+  const eq=$('#eIQty'),em=$('#eIMin'),ea=$('#eIAll');eq.style.display=em.style.display=ea.style.display='none';
+  if(mv===''||!Number.isInteger(mn)||mn<0){em.style.display='block';return}
+  let ns=p.stock;
+  if(qv!==''){
+    const q=Number(qv);
+    if(!Number.isInteger(q)||q<(op==='set'?0:1)){eq.textContent=op==='set'?'أدخل كمية صحيحة (صفر أو أكثر)':'أدخل كمية صحيحة (1 أو أكثر)';eq.style.display='block';return}
+    if(op==='sub'&&q>p.stock){eq.textContent='لا يمكن خصم أكثر من المتاح ('+fmt(p.stock)+')';eq.style.display='block';return}
+    ns=op==='add'?p.stock+q:op==='sub'?p.stock-q:q;
+  }
+  const minChanged=mn!==minOf(p);
+  if(ns===p.stock&&!minChanged){ea.textContent=qv===''?'أدخل كمية للتعديل أو غيّر الحد الأدنى':'لا يوجد تغيير في الكمية';ea.style.display='block';return}
+  if(ns!==p.stock){
+    const d=ns-p.stock,rs=$('#iReason').value.trim()||({add:'إضافة يدوية',sub:'خصم يدوي',set:'جرد / تعيين الكمية'})[op];
+    p.stock=ns;logMove(p,d>0?'إضافة':'خصم',Math.abs(d),rs);
+  }
+  p.min=mn;saveP();saveI();closeMods();renderAll();toast('✅ تم تحديث مخزون «'+p.name+'»');
+});
+$('#iOp').onchange=updINew;$('#iQty').oninput=updINew;
+$('#iSearch').oninput=renderInventory;$('#iFilter').onchange=renderInventory;$('#iType').onchange=renderInventory;
+$('#iTabs').addEventListener('click',e=>{const b=e.target.closest('[data-itab]');if(b)setTab(b.dataset.itab)});
+$('#iBody').addEventListener('click',e=>{const b=e.target.closest('[data-iadj]');if(b)openI(+b.dataset.iadj)});
+$('#iAlert').addEventListener('click',e=>{const b=e.target.closest('[data-ifilter]');if(b){$('#iFilter').value=b.dataset.ifilter;if(invTab!=='prods')setTab('prods');else renderInventory()}});
 
 /* ---------- إدارة العملاء ---------- */
 const saveC=()=>LS.set('ss_customers',customers);
@@ -850,8 +1004,8 @@ $('#newChat').onclick=()=>{msgs=[];LS.set('ss_msgs',msgs);sessionCounted=false;w
 /* ---------- إعادة الضبط ---------- */
 $('#resetBtn').onclick=()=>{
   if(!confirm('سيتم استبدال بياناتك بالبيانات التجريبية. متابعة؟'))return;
-  products=seedP();orders=seedO();customers=seedC();chats=148;msgs=[];sessionCounted=false;
-  saveP();saveO();saveC();LS.set('ss_chats',chats);LS.set('ss_msgs',msgs);LS.set('ss_ver',2);welcome();renderAll();toast('↺ تمت إعادة البيانات التجريبية');closeSide();
+  products=seedP();orders=seedO();customers=seedC();invlog=openingLog('رصيد افتتاحي',Date.now()-8*864e5);chats=148;msgs=[];sessionCounted=false;
+  saveP();saveO();saveC();saveI();LS.set('ss_chats',chats);LS.set('ss_msgs',msgs);LS.set('ss_ver',2);welcome();renderAll();toast('↺ تمت إعادة البيانات التجريبية');closeSide();
 };
 $$('.mod').forEach(m=>m.addEventListener('mousedown',e=>{if(e.target===m)closeMods()}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMods();closeSide()}});
